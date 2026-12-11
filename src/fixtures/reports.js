@@ -332,6 +332,81 @@ const makeWideReport = rowCount => {
     };
 };
 
+// Sales by part, each month split by sale type, as the backend sends a grouped report: every column
+// is an ordinary column with its full header in columnHeaders; columnGroup (the month) and
+// groupedHeader (the sale type) only label it. Ids join the two parts with "|". A Total group at the
+// end has one total column per sale type, and the totals row is the backend's.
+const saleTypes = [
+    { id: 'sell-in', name: 'Sell In' },
+    { id: 'sell-through', name: 'Sell Through' },
+    { id: 'distribution', name: 'Distribution' }
+];
+const makeSaleTypeReport = (rowCount, monthCount = 6) => {
+    const groups = [
+        ...months.slice(0, monthCount).map(m => ({ id: `2027-${m}`, name: `${m} 2027` })),
+        { id: 'total', name: 'Total' }
+    ];
+    const columns = groups.flatMap(g =>
+        saleTypes.map(t => ({
+            id: `${g.id}|${t.id}`,
+            header: `${g.name} ${t.name}`,
+            group: g.name,
+            short: t.name,
+            total: g.id === 'total'
+        }))
+    );
+    const rows = Array.from({ length: rowCount }, (_, i) => {
+        const monthValues = months
+            .slice(0, monthCount)
+            .flatMap((_m, j) => saleTypes.map((_t, k) => (i * 7 + j * 3 + k * 5) % 13));
+        const totals = saleTypes.map((_t, k) =>
+            monthValues.filter((_v, n) => n % saleTypes.length === k).reduce((a, b) => a + b, 0)
+        );
+        return {
+            part: `PART-${String(i + 1).padStart(3, '0')}`,
+            values: [...monthValues, ...totals]
+        };
+    });
+    return {
+        title: { displayString: `Sales by part and month, by sale type (${rowCount} parts)` },
+        headers: {
+            columnHeaders: ['Part', ...columns.map(c => c.header)],
+            totalColumns: columns.map((c, i) => (c.total ? i + 1 : null)).filter(i => i !== null),
+            dataGridColumnSpecifications: [
+                { columnId: 'part', align: 'left', columnWidth: 120, columnType: 'text' },
+                ...columns.map(c => ({
+                    columnId: c.id,
+                    align: 'right',
+                    columnWidth: 90,
+                    columnType: 'number',
+                    decimalPlaces: 0,
+                    columnGroup: c.group,
+                    groupedHeader: c.short
+                }))
+            ]
+        },
+        results: rows.map(r => ({
+            rowTitle: { displayString: r.part },
+            rowType: 'Normal',
+            values: [
+                { displayValue: r.part },
+                ...r.values.map((v, n) => ({
+                    displayValue: v,
+                    drillDowns: [{ href: `/sales-lines?part=${r.part}&column=${columns[n].id}` }]
+                }))
+            ]
+        })),
+        totals: {
+            values: [
+                {},
+                ...columns.map((_c, n) => ({
+                    displayValue: rows.reduce((a, r) => a + r.values[n], 0)
+                }))
+            ]
+        }
+    };
+};
+
 // Many reports at once, as a ledger history gives one per account: each a few to a couple of
 // hundred rows, with long descriptions that wrap, links on some journals and a subtotal at the end.
 const ledgerWords = ['ACCRUAL', 'REVERSAL OF', 'MONTH END', 'TRANSFER TO', 'ADJUSTMENT FOR'];
@@ -411,6 +486,7 @@ const makeManyReports = reportCount =>
 
 export {
     makeManyReports,
+    makeSaleTypeReport,
     makeWideReport,
     makeLargeReport,
     makeReport,

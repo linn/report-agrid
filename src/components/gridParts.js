@@ -131,8 +131,60 @@ export const gridTheme = (muiTheme, fixedRowHeight, density) => {
 const drillDownRendererFor = field => params =>
     params.data?.[`${field}DrillDown`] ? { component: DrillDownCell } : undefined;
 
-// The report's columns as AG Grid column definitions.
-export const buildColumnDefs = (report, { fixedRowHeight, pinnedColumns }) =>
+// Whether any of the report's columns is in a column group (its columnGroup is set), which gives the
+// grid a second row of column headings.
+export const hasColumnGroups = report =>
+    report.headers.dataGridColumnSpecifications.some(spec => spec.columnGroup);
+
+// Each run of neighbouring columns with the same columnGroup becomes one AG Grid column group:
+// columnGroup is the heading over the run, and each column's own heading is its short groupedHeader
+// (its full header if it has none, and still its full header in the tooltip). A column with no
+// columnGroup stays on its own, its heading taking both rows. A group's columns stay together when
+// one is dragged. A column out of order only shows its group heading again; nothing is lost.
+const groupColumns = (report, columnDefs) => {
+    const specs = report.headers.dataGridColumnSpecifications;
+    const grouped = [];
+    let group = null;
+    columnDefs.forEach((columnDef, i) => {
+        const { columnGroup, groupedHeader } = specs[i];
+        if (!columnGroup) {
+            group = null;
+            grouped.push(columnDef);
+            return;
+        }
+        const column = { ...columnDef, headerName: groupedHeader || columnDef.headerName };
+        if (group?.headerName === columnGroup) {
+            group.children.push(column);
+        } else {
+            // a faint line down the left of each group, to see where one ends and the next begins
+            const startsGroup = classes => [classes, 'groupStart'].filter(Boolean).join(' ');
+            column.headerClass = startsGroup(column.headerClass);
+            column.cellClass = startsGroup(column.cellClass);
+            group = {
+                // unique, and the same for every grid of the same report, so aligned grids match
+                groupId: `group-${i}`,
+                headerName: columnGroup,
+                headerTooltip: columnGroup,
+                headerClass: 'groupStart',
+                marryChildren: true,
+                children: [column]
+            };
+            grouped.push(group);
+        }
+    });
+    return grouped;
+};
+
+// Applies f to every column definition, inside column groups too.
+export const mapColumnDefs = (columnDefs, f) =>
+    columnDefs.map(columnDef =>
+        columnDef.children
+            ? { ...columnDef, children: mapColumnDefs(columnDef.children, f) }
+            : f(columnDef)
+    );
+
+// The report's columns as AG Grid column definitions, one per column, before any grouping.
+const buildFlatColumnDefs = (report, { fixedRowHeight, pinnedColumns }) =>
     report.headers.dataGridColumnSpecifications.map((spec, i) => {
         const field = spec.columnId;
         const isDate = spec.columnType === 'date';
@@ -210,6 +262,12 @@ export const buildColumnDefs = (report, { fixedRowHeight, pinnedColumns }) =>
         };
     });
 
+// The report's columns as AG Grid column definitions, in column groups where it has them.
+export const buildColumnDefs = (report, options) => {
+    const columnDefs = buildFlatColumnDefs(report, options);
+    return hasColumnGroups(report) ? groupColumns(report, columnDefs) : columnDefs;
+};
+
 // One of the report's rows as a grid row: each column's value under its columnId, plus its sort
 // value, drill-down and attributes where it has them.
 export const buildRow = (report, r, renderZeroes) =>
@@ -286,6 +344,10 @@ export const gridStyles = (density, fixedRowHeight, linkColor = 'text') => ({
         '& .ag-header-cell:not(.ag-header-cell-filtered):not(:hover):not(:focus-within) .ag-header-cell-filter-button':
             { opacity: 0 }
     },
+    // A column group's heading sits centred over its columns, with a faint line down the left of
+    // each group.
+    '& .ag-header-group-cell-label': { justifyContent: 'center' },
+    '& .groupStart': { borderLeft: '1px solid', borderLeftColor: 'divider' },
     // AG Grid draws its pinned (totals) rows' container content-box and its cells border-box, but
     // the cells' border-box is a zero-specificity :where() rule. An app's
     // `* { box-sizing: inherit }` (MUI's CssBaseline) beats it, so the cells take content-box from
