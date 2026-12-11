@@ -82,6 +82,15 @@ link within the app needs the grid to be inside a router, as with `ReportDataGri
 - `rowBuffer` (default 10, AG Grid's own) is how many rows are drawn beyond those in view, above and
   below, so they're ready before they scroll in.
 - Every column can be filtered from its header: dates as dates, numbers as numbers.
+- Grouped columns: a run of neighbouring columns with the same `columnGroup` in its
+  `dataGridColumnSpecifications` (set by Linn.Common.Reporting 1.12.0 / Resources 2.2.0, from
+  `ColumnGroup` on the backend's column) is drawn under one heading, each column headed by its short
+  `groupedHeader` (its full header if it has none, and its full header in its tooltip). For example,
+  each month over Sell In / Sell Through / Distribution. A column with no `columnGroup` takes both
+  heading rows; a faint line marks where each group starts; a group's columns stay together when one
+  is dragged. A report with no groups is drawn exactly as before. `ReportDataGrid` ignores the
+  labels and shows the same report flat, with full headers, which is why `columnHeaders` always
+  keeps them. CSV export writes the group headings as a row above the column headings.
 - `ReportAGrids` with `repeatHeaders={false}` keeps every report's columns in step with the first, so
   resizing a column or scrolling sideways moves them all.
 - `ReportAGrids` with `lazy` (off by default) draws a report's grid only while it is near the

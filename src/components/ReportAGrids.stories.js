@@ -1,6 +1,11 @@
 import { MemoryRouter } from 'react-router-dom';
 import ReportAGrids from './ReportAGrids';
-import { makeLargeReport, makeManyReports, makeReport } from '../fixtures/reports';
+import {
+    makeLargeReport,
+    makeManyReports,
+    makeReport,
+    makeSaleTypeReport
+} from '../fixtures/reports';
 
 const reportData = [
     makeReport('Widgets Report', [
@@ -93,4 +98,13 @@ export const ManyReports = {
 export const WithDensityToggle = {
     name: 'With the density toggle',
     args: { showDensityToggle: true }
+};
+
+export const GroupedColumnsNoRepeatHeaders = {
+    name: 'Grouped columns, headers only on the first (columns stay lined up)',
+    args: {
+        reportData: [makeSaleTypeReport(5, 3), makeSaleTypeReport(4, 3)],
+        repeatHeaders: false,
+        showTotals: true
+    }
 };

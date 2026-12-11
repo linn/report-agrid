@@ -1,4 +1,8 @@
 # Changelog
+## [0.10.0] - 2026-12-11
+- Grouped columns: neighbouring columns with the same `columnGroup` (Linn.Common.Reporting 1.12.0 / Resources 2.2.0) are drawn under one heading, each headed by its short `groupedHeader`, its tooltip still the full header. Columns with no group take both heading rows, a faint line marks where each group starts, and a group's columns stay together when dragged. Works in ReportAGrid, ReportAGrids (including `repeatHeaders={false}`) and CombinedReportAGrids, and CSV export writes the group headings as a row of their own. A report without groups is drawn exactly as before.
+- ReportAGrids' placeholder height for a grid not yet drawn counts the second row of headings.
+- New stories: grouped columns (months split by sale type), the same beside ReportDataGrid, and grouped reports with headings only on the first.
 ## [0.9.1] - 2026-11-26
 - No totals row while no rows are showing, so "No Rows To Show" no longer sits on the line above it.
 ## [0.9.0] - 2026-11-26

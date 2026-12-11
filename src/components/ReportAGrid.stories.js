@@ -8,6 +8,7 @@ import {
     makeLargeReport,
     makeWideReport,
     makeReport,
+    makeSaleTypeReport,
     reportWithColours,
     reportWithDates,
     reportWithDrillDowns,
@@ -252,4 +253,34 @@ export const LargeReportComfortable = {
 export const LargeReportTightest = {
     name: 'Large report, tightest (11px)',
     args: { ...LargeReport.args, density: 'tightest' }
+};
+
+export const GroupedColumns = {
+    name: 'Grouped columns (months split by sale type)',
+    args: {
+        report: makeSaleTypeReport(25),
+        showTotals: true,
+        pinnedColumns: 1,
+        fixedRowHeight: true
+    }
+};
+
+export const GroupedColumnsWithReportDataGrid = {
+    name: 'Grouped columns side by side with ReportDataGrid (which shows full headers, flat)',
+    render: args => (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
+            <div>
+                <Typography variant="overline">ReportDataGrid (MUI DataGrid)</Typography>
+                <ReportDataGrid {...args} />
+            </div>
+            <div>
+                <Typography variant="overline">ReportAGrid (AG Grid Community)</Typography>
+                <ReportAGrid {...args} />
+            </div>
+        </div>
+    ),
+    args: {
+        report: makeSaleTypeReport(8, 2),
+        showTotals: true
+    }
 };

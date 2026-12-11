@@ -10,6 +10,7 @@ import { DensityToggle, DownloadIcon, Search, ToolButton } from './GridTools.js'
 import useShownDensity from './useShownDensity.js';
 import {
     buildColumnDefs,
+    mapColumnDefs,
     buildRow,
     buildTotalsRow,
     defaultDensity,
@@ -123,11 +124,14 @@ function CombinedReportAGrids({
     const columnDefs = useMemo(
         () =>
             reportData.length
-                ? buildColumnDefs(reportData[0], { fixedRowHeight, pinnedColumns }).map(column => ({
-                      ...column,
-                      sortable,
-                      filter: filterable ? column.filter : false
-                  }))
+                ? mapColumnDefs(
+                      buildColumnDefs(reportData[0], { fixedRowHeight, pinnedColumns }),
+                      column => ({
+                          ...column,
+                          sortable,
+                          filter: filterable ? column.filter : false
+                      })
+                  )
                 : [],
         [reportData, fixedRowHeight, pinnedColumns, sortable, filterable]
     );

@@ -7,7 +7,8 @@ import {
     defaultDensity,
     defaultMinFillHeight,
     defaultReportFillOffset,
-    densityOf
+    densityOf,
+    hasColumnGroups
 } from './gridParts.js';
 
 // Rough heights in px of a ReportAGrid's parts, for a lazy report's placeholder before its grid
@@ -45,7 +46,8 @@ export const estimateReportHeight = (report, options) => {
         rows > maxRowsWithoutScroll
             ? scrollingHeight(options)
             : (rows + (showTotals && report.totals ? 1 : 0)) * (rowHeight ?? d.rowHeight) +
-              (showHeader ? d.headerHeight : 0) +
+              // a second row of headings over grouped columns
+              (showHeader ? d.headerHeight * (hasColumnGroups(report) ? 2 : 1) : 0) +
               scrollbarHeight;
     return titleHeight + body + (pageSize > 0 ? pagerHeight : 0) + gapBelow;
 };
